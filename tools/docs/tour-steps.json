@@ -42,6 +42,50 @@
   ]
  },
  {
+  "img": "24-source-picker",
+  "title": "Show only the sources you care about",
+  "text": "Click All sources in the header and tick one or more firewalls, servers or tenants. The whole dashboard narrows to them; the choice is remembered in your browser.",
+  "spots": [
+   [
+    "#srcSearch",
+    "Find a source",
+    "Type part of a name or a type (firewall, Linux, Microsoft 365) to shorten the list."
+   ],
+   [
+    "#srcList",
+    "Tick sources",
+    "Up to 25 sources, grouped by type, with each one's events in the last 24 hours."
+   ],
+   [
+    "#srcAll",
+    "Show all sources",
+    "Clears the selection and goes back to everything."
+   ]
+  ]
+ },
+ {
+  "img": "25-source-filtered",
+  "title": "A dashboard for one site",
+  "text": "With sources picked, the counters, trend, donut, alert rules, alerts, AI traffic, firewall ports and map all cover only those sources. Trends, reports and drill-downs still cover everything.",
+  "spots": [
+   [
+    "#srcBtn",
+    "Current selection",
+    "Shows the first source picked and how many more. Click to change it."
+   ],
+   [
+    "#srcStrip",
+    "Showing only",
+    "Every selected source as a chip; click × on a chip to drop it."
+   ],
+   [
+    "#srcClear",
+    "Back to all",
+    "One click returns to every source."
+   ]
+  ]
+ },
+ {
   "img": "02-live-map",
   "title": "Live map of firewall traffic and attacks",
   "text": "Every connection the firewalls log is drawn as an arc to the remote city. Attackers found in server and Microsoft 365 logs are plotted too. Red is blocked, yellow is VPN, purple is Tor.",
@@ -94,6 +138,33 @@
   "title": "Who is knocking on port 22?",
   "text": "A port filter turns the map into an exposure check: every SSH attempt in the last minute, where it came from and which site it targeted.",
   "spots": []
+ },
+ {
+  "img": "23-ports-widget",
+  "title": "Firewall Ports: what is attacked, what is open",
+  "text": "The busiest blocked and allowed ports for the time range. Risky services (SSH, RDP, SMB…) allowed in from the internet are flagged EXPOSED.",
+  "spots": [
+   [
+    "#portsDenied",
+    "Blocked",
+    "Top ten denied ports, the service, how many addresses tried, and attempts. Late replies to your own connections are left out."
+   ],
+   [
+    "#portsAllowed",
+    "Allowed",
+    "Top ten allowed ports and how many came in from the internet. Click any port to show it on the map."
+   ],
+   [
+    "#portsMeta",
+    "Range and freshness",
+    "Follows the header time range and source filter; refreshes every 30 seconds."
+   ],
+   [
+    "#portsNote",
+    "Notes",
+    "How many denied replies were not counted as attacks."
+   ]
+  ]
  },
  {
   "img": "05-map-street-zoom",

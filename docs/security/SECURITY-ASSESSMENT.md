@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Product** | UTMStack Observatory |
-| **Versions** | Assessed: 1.14.2 (deployed) and 1.15.0 (source). Retested after fixes: **1.16.0**; OBS-08 fixed in **1.19.0**; OBS-04 and OBS-11 closed in **1.21.0** |
-| **Dates** | 18–19 October 2026 |
+| **Versions** | Assessed: 1.14.2 (deployed) and 1.15.0 (source). Retested after fixes: **1.16.0**; OBS-08 fixed in **1.19.0**; OBS-04 and OBS-11 closed in **1.21.0**; 1.22.0–1.24.0 reviewed in the addenda |
+| **Dates** | 18–19 October 2026; addendum for 1.23.0–1.24.0 on 24 December 2026 |
 | **Type** | White-box review: automated scanning, manual source review, and live tests against isolated local instances |
 | **Performed by** | AI-assisted assessment (Claude, Anthropic) for the product owner. This is not a third-party penetration test. |
 | **Copyright** | © 2026 Victor Beitner. All rights reserved. Confidential. |
@@ -527,6 +527,34 @@ Not retested by a separate assessment; design notes and the tests in `tests/test
 Residual risks: anyone who can read an invited user's mailbox can sign in as that user (inherent to email links,
 mitigated by short-lived, single-use links); a Graph app with *Mail.Send* can send as any mailbox in the tenant unless
 an Exchange application access policy limits it (documented in the README).
+
+## Addendum — 1.23.0 and 1.24.0: source filter and Firewall Ports panel
+
+Reviewed on 24 December 2026 by source review and live tests against a local demo-mode instance of 1.24.0. No new
+findings.
+
+**What changed.** 1.23.0 adds a header filter that narrows the dashboard to chosen data sources: a new read
+endpoint `/api/source-list` and a repeatable `src=` parameter on `/api/data`, `/api/geo` and `/api/ports`.
+1.24.0 adds the Firewall Ports panel and its read endpoint `/api/ports?range=&src=`. Neither release adds a write
+action, a new secret, a new outbound connection or a new dependency.
+
+| Threat | Control | Result |
+|---|---|---|
+| OpenSearch query injection through `src=` | Each value is sent as an exact term in a `terms` filter on `dataSource.keyword`, never placed in a query string. | `src={"match_all":{}}` is treated as a literal source name and matches nothing. |
+| Oversized or hostile `src=` values | At most 25 distinct values, each up to 200 printable characters; surrounding whitespace is trimmed, other values are dropped. | 40 values cut to 25; a 500-character value ignored; a leading line break trimmed. |
+| Expensive time ranges | `range=` accepts only 1, 6 or 24 hours; anything else falls back to 24. | `range=99999999` answered for 24 h. |
+| Memory growth from many filter combinations | Answer caches are cleared past 100 (ports, ranges) or 200 (map) entries and expire after seconds. | Source review. |
+| Unauthenticated access | Both endpoints sit behind the same sign-in as the rest of the API; GET only. | 401 without credentials; POST answered 404. |
+| Stored XSS through source or firewall names | Names come from log data, so the browser escapes every name before HTML; the selection kept in `localStorage` is escaped again on each render. Port numbers are integers from the server. | Source review. |
+| Response headers | Same strict CSP, `nosniff` and `Cache-Control: no-store` as every API answer. | Verified live. |
+
+**Residual risk (unchanged, see recommendation 3).** Wall mode hides source names on screen, but `/api/source-list`
+returns real source names to any signed-in user, as `/api/sources` already did. Wall-screen privacy still relies on
+the screen showing only the wall view; server-enforced anonymisation for wall sessions remains on the roadmap. The
+source filter is a viewing convenience, not an access control: every signed-in user, viewer or admin, can still see
+every source.
+
+Tests: `tests/test_source_filter.py`, `tests/test_ports_widget.py`.
 
 ## Appendix A — Deployment hardening checklist
 

@@ -1,6 +1,6 @@
 # UTMStack Observatory — User Manual
 
-Version 1.21.0 · October 2026 · © 2026 Victor Beitner. All rights reserved.
+Version 1.24.0 · December 2026 · © 2026 Victor Beitner. All rights reserved.
 
 UTMStack Observatory is a read-only operations dashboard for a UTMStack v11 SIEM. It sits next to UTMStack, reads
 its OpenSearch data, and turns it into one screen a security team, an IT manager or a NOC wall can understand at a
@@ -54,6 +54,8 @@ which you press yourself to repair a yellow OpenSearch status (see [SIEM health]
 | Is UTMStack's database healthy? | The **OpenSearch** status badge next to the title |
 | How does this week compare with last week? | **Trends** |
 | Something to send to management | **Reports** (PDF or HTML) |
+| Which ports are attacked, and which are open to the internet? | **Firewall Ports** panel |
+| Just one firewall, server or tenant | The **All sources** filter in the header |
 
 The dashboard refreshes itself every few seconds. **Live** in the header means you are looking at current data.
 
@@ -86,6 +88,7 @@ Open the address your administrator gave you, for example `https://siem-server:8
 | **OpenSearch status badge** (green / yellow / red) | Health of UTMStack's database. Click it to see what is causing a yellow or red state and how to fix it. See [SIEM health](#8-siem-health). |
 | **Feed status / Last update** | Whether the dashboard is receiving data and when it last refreshed. |
 | **Live · 1 h · 6 h · 24 h** | Time range for the counters, the event-source donut, the top alert rules and the alert list. **Live** keeps the default 24-hour view moving. |
+| **All sources** (filter icon) | Show only the data sources you tick: one firewall, a few servers, a tenant. See [Showing only some data sources](#showing-only-some-data-sources). |
 | **Wall** | Full-screen NOC mode with site names hidden. See [Wall mode](#wall-mode). |
 | **Trends · 30 d** | 30 days of history with daily and weekly comparisons. |
 | **Reports** | Generated PDF/HTML reports and a **Generate now** button. |
@@ -94,6 +97,30 @@ Open the address your administrator gave you, for example `https://siem-server:8
 
 Below the header are the **screen tabs** (Overview, Live map, Activity, and any screens you add) and the **Edit**
 button for changing the layout.
+
+### Showing only some data sources
+
+Since 1.23 you can narrow the dashboard to the data sources you care about, for example one branch firewall or a
+single Microsoft 365 tenant.
+
+1. Click **All sources** in the header. The *Data sources* panel opens, grouped by type (Firewall, Linux, Microsoft 365,
+   Syslog, Windows), with each source's event count for the last 24 hours.
+2. Tick one or more sources (up to 25). Type in the box at the top to find a source by name or type.
+3. Close the panel. The header button now shows the selection (for example *Branch-Ottawa +1*), and a **Showing only**
+   bar lists the chosen sources. Click **×** on a chip to drop one source, or **Show all sources** to go back to
+   everything.
+
+![Choosing data sources](../media/screens/24-source-picker.jpg)
+
+![Dashboard showing two sources](../media/screens/25-source-filtered.jpg)
+
+The filter applies to the counters, the event trend and rate, the source donut, the alert rules, the latest alerts,
+AI traffic, the [Firewall Ports](#firewall-ports) panel and the map. **Trends · 30 d**, **Reports** and the
+drill-down panels still cover every source. The selection is remembered in your browser, so each person can keep
+their own view; it is not shared with other users. In Wall mode the button only shows how many sources are selected,
+never their names.
+
+![Filtering by data source](../media/gif/source-filter.gif)
 
 ## 4. Overview screen
 
@@ -116,9 +143,32 @@ button for changing the layout.
 - **Alert Rules**: the rules raising the most alerts. **Click a rule** to open its alerts.
 - **AI Traffic** (optional): bytes in and out of chosen servers, for example AI or GPU hosts, measured from firewall
   logs. Turned on by listing hosts in the Settings panel.
+- **Firewall Ports** (since 1.24): the busiest blocked and allowed ports. See [Firewall Ports](#firewall-ports).
 - **Alert timeline**, **storage**, **resources** and other widgets can be added from the widget catalogue.
 
 ![AI Traffic tab](../media/screens/17-ai-traffic.jpg)
+
+### Firewall Ports
+
+The **Firewall Ports** panel answers two questions from the firewall logs for the selected time range: *which ports
+are people trying to get in on?* and *what is actually allowed through?*
+
+![Firewall Ports panel](../media/screens/23-ports-widget.jpg)
+
+- **Blocked** (left): the ten ports with the most denied connections, with the service name (SSH, RDP, SMB…), how
+  many different remote addresses tried, and the number of attempts. Late replies to connections your own devices had
+  already closed are dropped by the firewall but are not attacks, so they are left out of this list; the note at the
+  bottom says how many there were.
+- **Allowed** (right): the ten ports with the most allowed connections, with how many came in from the internet (or *outbound / internal* when none did).
+  A port is flagged **EXPOSED** when a risky service (for example SSH, RDP, SMB or Telnet) was allowed in from the
+  internet. Check that the service behind it is meant to be reachable.
+- **Click a port** (or select it and press Enter) to show only that port's traffic on the map.
+
+The panel follows the time range and the data-source filter, and refreshes every 30 seconds. It reads Sophos XG
+firewall logs only. It is part of the default Overview layout for new installs; on an existing install, add it with
+**Edit → + Widget → Firewall ports**.
+
+![From a port to the map](../media/gif/ports-to-map.gif)
 
 ## 5. Live map
 
@@ -162,7 +212,7 @@ All filters combine. The side panel and ticker follow them.
 
 ![Tor only](../media/screens/03-map-tor.jpg)
 
-*Port search: where SSH (22) and RDP (3389) attempts come from:*
+*Port search: where SSH (22) and RDP (3389) attempts come from. Clicking a port in the [Firewall Ports](#firewall-ports) panel does the same:*
 
 ![Port search](../media/gif/port-search.gif)
 

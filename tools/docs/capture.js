@@ -21,6 +21,11 @@ async function launch() {
 
 async function ready(page) {
   await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+  if (/\/login/.test(page.url())) {                   // since 1.22 browsers sign in on the login page (admin password form)
+    await page.waitForSelector('#pass', { state: 'visible' });
+    await page.fill('#user', AUTH.username); await page.fill('#pass', AUTH.password); await page.click('#passBtn');
+    await page.waitForURL(u => !/\/login/.test(String(u)), { timeout: 15000 });
+  }
   await page.waitForSelector('#mapWrap.has-base', { timeout: 30000 });
   await page.waitForFunction(() => /Running/.test((document.getElementById('statusText') || {}).textContent || ''), null, { timeout: 30000 });
   await sleep(4500);                                   // tiles, first geo answer, animations settled
@@ -47,18 +52,20 @@ async function flyTo(page, center, zoom, ms = 2500) {
 }
 
 const RECTS = {};
-async function rects(page, name, sels) {
-  // element boxes as % of the viewport, for the clickable tour's hotspots
-  RECTS[name] = await page.evaluate(sels => {
-    const W = innerWidth, H = innerHeight, out = {};
+async function rects(page, name, sels, within) {
+  // element boxes as % of the viewport (or of the `within` element, for element screenshots), for the tour's hotspots
+  RECTS[name] = await page.evaluate(([sels, within]) => {
+    const c = within ? document.querySelector(within).getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight };
+    const W = c.width, H = c.height, out = {};
     for (const s of sels) {
       const e = document.querySelector(s); if (!e) continue;
-      const r = e.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > H) continue;
+      const b = e.getBoundingClientRect(), r = { left: b.left - c.left, top: b.top - c.top, width: b.width, bottom: b.bottom - c.top };
+      if (!r.width || r.bottom < 0 || r.top > H) continue;
       out[s] = { x: +(100 * r.left / W).toFixed(2), y: +(100 * Math.max(0, r.top) / H).toFixed(2),
                  w: +(100 * r.width / W).toFixed(2), h: +(100 * (Math.min(H, r.bottom) - Math.max(0, r.top)) / H).toFixed(2) };
     }
     return out;
-  }, sels);
+  }, [sels, within]);
   fs.writeFileSync(path.join(OUT, 'rects.json'), JSON.stringify(RECTS, null, 1));
 }
 
@@ -106,6 +113,21 @@ async function shots(browser) {
   await page.click('#editBtn'); await sleep(800);
   await page.locator('#tabAi').click().catch(() => {}); await sleep(1200); await shot(page, '17-ai-traffic');
   await page.locator('#tabRules').click().catch(() => {});
+
+  // 1.24 Firewall Ports widget (bottom of Overview)
+  await page.evaluate(() => document.querySelector('[data-widget="ports"]').scrollIntoView({ block: 'center' })); await sleep(1500);
+  await page.locator('[data-widget="ports"]').screenshot({ path: path.join(IMG, '23-ports-widget.png') });
+  await rects(page, '23-ports-widget', ['#portsDenied', '#portsAllowed', '#portsMeta', '#portsNote'], '[data-widget="ports"]');
+  await page.evaluate(() => window.scrollTo(0, 0)); await sleep(800);
+
+  // 1.23 source filter: picker drawer, then the filtered dashboard
+  await page.click('#srcBtn'); await sleep(1800);
+  const boxes = page.locator('#srcList input[type="checkbox"]');
+  await boxes.nth(0).check(); await sleep(600); await boxes.nth(1).check(); await sleep(2500);
+  await shot(page, '24-source-picker'); await rects(page, '24-source-picker', ['#srcSearch', '#srcList', '#srcAll', '#srcMeta']);
+  await page.click('#closeSrc'); await sleep(3500);
+  await shot(page, '25-source-filtered'); await rects(page, '25-source-filtered', ['#srcBtn', '#srcStrip', '#srcClear']);
+  await page.click('#srcClear'); await sleep(2500);
   await ctx.close();
 
   const m = await browser.newContext({ httpCredentials: AUTH, viewport: { width: 390, height: 844 }, deviceScaleFactor: 3,
@@ -184,6 +206,21 @@ async function clips(browser) {
     const rows = p.locator('#mapTicker .tk[data-lat]');
     for (let i = 0; i < 3; i++) { await rows.nth(i).hover(); await sleep(2600); }
     await p.mouse.move(5, 5); await sleep(2000);
+  });
+  await clip(browser, 'source-filter', async p => {
+    await p.click('#srcBtn'); await sleep(1500);
+    await p.type('#srcSearch', 'branch', { delay: 160 }); await sleep(1200);
+    await p.locator('#srcList input[type="checkbox"]').first().check(); await sleep(1500);
+    await p.fill('#srcSearch', ''); await sleep(800);
+    await p.locator('#srcList input[type="checkbox"]').nth(2).check(); await sleep(1500);
+    await p.click('#closeSrc'); await sleep(4000);
+    await p.click('#srcClear'); await sleep(3000);
+  });
+  await clip(browser, 'ports-to-map', async p => {
+    await p.evaluate(() => document.querySelector('[data-widget="ports"]').scrollIntoView({ block: 'center' })); await sleep(2500);
+    await p.locator('#portsDenied [data-port]').first().click(); await sleep(800);
+    await p.evaluate(() => document.getElementById('mapPanel').scrollIntoView({ block: 'center', behavior: 'smooth' })); await sleep(4500);
+    await p.click('#mapPortClear'); await sleep(2000);
   });
   await clip(browser, 'edit-layout', async p => {
     await p.click('#editBtn'); await sleep(1000);

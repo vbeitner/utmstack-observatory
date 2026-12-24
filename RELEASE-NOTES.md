@@ -1,5 +1,24 @@
 # Release notes
 
+## Documentation update for 1.24.0 — 2026-12-24
+
+No new build: the app is unchanged and stays at 1.24.0.
+
+**For users**
+- The user manual (Markdown and PDF) now covers 1.23.0 and 1.24.0: a new section *Showing only some data sources*
+  and a new *Firewall Ports* section, with screenshots and two new animated clips (*source-filter*, *ports-to-map*).
+- The clickable feature tour has three new stops: the source picker, a filtered dashboard and the Firewall Ports panel.
+- All screenshots, GIFs and MP4 clips were captured again from demo mode, so they match the current screens (for
+  example the **All sources** button in the header).
+- The security assessment has a new addendum for 1.23.0–1.24.0: the source filter and ports endpoints were reviewed
+  and tested, with no new findings.
+
+**Technical**
+- `tools/docs/capture.js`: signs in through the `/login` page (needed since 1.22.0, Basic auth on the first request no
+  longer reaches the dashboard); new shots 23–25 and clips `source-filter`, `ports-to-map`; `rects()` accepts a
+  container so element screenshots get correct tour hotspots.
+- `tools/docs/tour-steps.json`: three new steps (22 in total).
+
 ## 1.24.0 — 2026-10-29
 
 **For users**
